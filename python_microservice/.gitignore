@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Scraper output files
+jobs.json
+jobs.csv
+*.csv
+
+# Environment variables
+.env
+.env.*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temp files
+tempCodeRunnerFile.py
+
+# Debug/investigation artifacts — server log captures
+server_stdout.txt
+server_stderr.txt
+*.log
+
+# Debug/investigation artifacts — captured HTML responses and screenshots
+*.html
+*.png
+
+# Archived experiment folders
+patches_archive/

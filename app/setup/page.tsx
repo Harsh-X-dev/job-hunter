@@ -104,6 +104,20 @@ export default function JobHunterSetup() {
     }
   };
 
+  const temp = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    try {
+    const response = await axiosClient.get("/api/cron/run");
+    console.log(response);
+    }catch (error) {
+      if (axios.isAxiosError(error)) {
+        console.log(error.response?.data);
+      } else if (error instanceof Error) {
+        console.log(error.message);
+      } else {
+        console.log("Unknown error");
+      }
+  }};
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -464,6 +478,13 @@ export default function JobHunterSetup() {
                     className="w-full h-12 mt-8 bg-violet-600 hover:bg-violet-700 hover:scale-[1.02] text-white transition-all disabled:opacity-50 disabled:hover:scale-100 rounded-lg text-lg font-medium border-0"
                   >
                     Continue &rarr;
+                  </Button>
+                  <Button
+                    onClick={temp}
+                    disabled={!isStep2Valid}
+                    className="w-full h-12 mt-8 bg-violet-600 hover:bg-violet-700 hover:scale-[1.02] text-white transition-all disabled:opacity-50 disabled:hover:scale-100 rounded-lg text-lg font-medium border-0"
+                  >
+                    JOB CALLER TEMP &rarr;
                   </Button>
                 </motion.div>
               )}

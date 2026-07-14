@@ -23,7 +23,8 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-   userInfo    UserInfo? 
+  userInfo      UserInfo?
+
   @@unique([email])
   @@map("user")
 }
@@ -76,20 +77,97 @@ model Verification {
   @@map("verification")
 }
 
-
 model UserInfo {
   id          String   @id @default(cuid())
-  userId      String   @unique  // one-to-one with User
-  
+  userId      String   @unique // one-to-one with User
+
   roles       String?  // JSON string
   locations   String?  // JSON string
-  resumeText  String?  @db.Text  // use Text for long content
+  resumeText  String?  @db.Text // use Text for long content
   threshold   Int      @default(50)
   isSetupDone Boolean  @default(false)
   isFirstScan Boolean  @default(true)
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------------
+// Job: staging table. Every scraped + scored job lands here first.
+// This is disposable — cleaned up on a schedule regardless of score,
+// since anything worth keeping has already been copied to MatchedJob.
+// ---------------------------------------------------------------------------
+model Job {
+  id          String    @id // site-prefixed jobspy id, e.g. "li-4437715487", "in-578bb4aed9399bbc"
+
+  // platform
+  site        String    // "linkedin" | "indeed"
+  jobUrl      String    @map("job_url")
+
+  // core listing info
+  title       String
+  company     String
+  companyLogo String?   @map("company_logo")
+  companyUrl  String?   @map("company_url")
+  location    String?
+  isRemote    Boolean   @default(false) @map("is_remote")
+
+  description String    @db.Text
+
+  datePosted  DateTime? @map("date_posted")
+
+  // Gemini scoring output
+  score       Int?
+  scoredAt    DateTime? @map("scored_at")
+
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([datePosted])
+  @@index([score])
+  @@map("jobs")
+}
+
+// ---------------------------------------------------------------------------
+// MatchedJob: permanent home for jobs that cleared the user's threshold.
+// This table stays small and clean by design — it only ever holds jobs
+// the user actually cares about, with its own workflow state.
+// ---------------------------------------------------------------------------
+model MatchedJob {
+  id          String      @id // same jobspy id as the source Job, reused on promotion
+
+  site        String
+  jobUrl      String      @map("job_url")
+
+  title       String
+  company     String
+  companyLogo String?     @map("company_logo")
+  companyUrl  String?     @map("company_url")
+  location    String?
+  isRemote    Boolean     @default(false) @map("is_remote")
+
+  description String      @db.Text
+
+  datePosted  DateTime?   @map("date_posted")
+
+  score       Int         // 50-90+, never null here
+  verdict     String?
+  reasoning   String?     @db.Text
+
+  status      MatchStatus @default(NEW)
+  appliedAt   DateTime?   @map("applied_at")
+
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@index([score])
+  @@index([status])
+  @@map("matched_jobs")
+}
+
+enum MatchStatus {
+  NEW
+  APPLIED
+  REJECTED
+  IGNORED
 }
